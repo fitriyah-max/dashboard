@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ms" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS Sales Analytics Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- html2pdf.js CDN (Pustaka untuk eksport ke PDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1', // Indigo Neon Accent
+                            600: '#4f46e5',
+                            900: '#312e81',
+                        },
+                        darkBg: '#090a0f',      // Dark Mode Background
+                        darkCard: '#121420',    // Dark Mode Card
+                        darkBorder: '#1f2235'   // Dark Mode Border
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090a0f;
+            color: #f3f4f6;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090a0f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2235;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #312e81;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased overflow-x-hidden">
+
+    <!-- JSON DATA MODAL / EXPLORER (Untuk Salin Data Dummy Terus dari Dashboard) -->
+    <div id="jsonModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-darkCard border border-darkBorder w-full max-w-3xl rounded-2xl max-h-[85vh] flex flex-col shadow-2xl">
+            <div class="p-6 border-b border-darkBorder flex justify-between items-center">
+                <div>
+                    <h3 class="text-xl font-bold text-white">Struktur Data Dummy JSON</h3>
+                    <p class="text-xs text-gray-400 mt-1">Sedia untuk disalin (copy-paste) ke dalam projek anda</p>
+                </div>
+                <button onclick="toggleJsonModal()" class="p-2 hover:bg-darkBorder rounded-lg text-gray-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1">
+                <div class="relative">
+                    <button onclick="copyJsonData()" class="absolute right-4 top-4 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-all">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span id="copyBtnText">Salin Semua Data</span>
+                    </button>
+                    <pre class="bg-darkBg/80 border border-darkBorder rounded-xl p-5 overflow-x-auto text-xs text-emerald-400 font-mono leading-relaxed" id="jsonCode"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP WRAPPER -->
+    <div class="flex min-h-screen">
+
+        <!-- SIDEBAR -->
+        <aside class="w-64 border-r border-darkBorder bg-darkBg flex flex-col shrink-0 fixed h-full z-30 transition-transform -translate-x-full md:translate-x-0" id="sidebar">
+            <!-- Logo Section -->
+            <div class="h-20 flex items-center px-6 gap-3 border-b border-darkBorder">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-cyan-400 flex items-center justify-center shadow-lg shadow-brand-500/20">
+                    <i data-lucide="activity" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <span class="text-white font-extrabold text-lg tracking-wider">NEXUS<span class="text-brand-500">.</span></span>
+                    <span class="block text-[10px] text-gray-400 font-medium tracking-widest uppercase">SaaS Jualan v2.0</span>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+                <p class="text-[10px] font-bold text-gray-500 px-3 mb-2 tracking-wider uppercase">Menu Utama</p>
+                
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-brand-500/10 border border-brand-500/20 font-medium text-sm transition-all">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5 text-brand-500"></i>
+                    <span>Utama (Dashboard)</span>
+                </a>
+                
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-400 hover:text-white hover:bg-darkBorder border border-transparent font-medium text-sm transition-all group">
+                    <i data-lucide="trending-up" class="w-5 h-5 text-gray-500 group-hover:text-white transition-colors"></i>
+                    <span>Analisis Jualan</span>
+                </a>
+
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-400 hover:text-white hover:bg-darkBorder border border-transparent font-medium text-sm transition-all group">
+                    <i data-lucide="users" class="w-5 h-5 text-gray-500 group-hover:text-white transition-colors"></i>
+                    <span>Pelanggan</span>
+                </a>
+
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-400 hover:text-white hover:bg-darkBorder border border-transparent font-medium text-sm transition-all group">
+                    <i data-lucide="shopping-bag" class="w-5 h-5 text-gray-500 group-hover:text-white transition-colors"></i>
+                    <span>Pengurusan Produk</span>
+                </a>
+
+                <p class="text-[10px] font-bold text-gray-500 px-3 mt-6 mb-2 tracking-wider uppercase">Tetapan & Sistem</p>
+
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-400 hover:text-white hover:bg-darkBorder border border-transparent font-medium text-sm transition-all group">
+                    <i data-lucide="settings" class="w-5 h-5 text-gray-500 group-hover:text-white transition-colors"></i>
+                    <span>Tetapan SaaS</span>
+                </a>
+
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-400 hover:text-white hover:bg-darkBorder border border-transparent font-medium text-sm transition-all group">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-gray-500 group-hover:text-white transition-colors"></i>
+                    <span>Keselamatan</span>
+                </a>
+            </nav>
+
+            <!-- Bottom User Profile Card -->
+            <div class="p-4 border-t border-darkBorder">
+                <div class="bg-darkCard border border-darkBorder p-3 rounded-xl flex items-center gap-3">
+                    <div class="relative">
+                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=100&h=100" alt="Avatar Pakar UI" class="w-10 h-10 rounded-lg object-cover">
+                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-darkCard rounded-full"></span>
+                    </div>
+                    <div class="overflow-hidden">
+                        <p class="text-sm font-semibold text-white truncate">Nur Ameera</p>
+                        <p class="text-xs text-gray-400 truncate">SaaS Administrator</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN LAYOUT WRAPPER (Offset due to fixed sidebar) -->
+        <div class="flex-1 md:pl-64 flex flex-col min-h-screen">
+            
+            <!-- HEADER -->
+            <header class="h-20 border-b border-darkBorder bg-darkBg/80 backdrop-blur-md flex items-center justify-between px-6 sticky top-0 z-20">
+                <!-- Left: Title & Hamburger -->
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="md:hidden p-2 bg-darkCard border border-darkBorder rounded-lg text-gray-400 hover:text-white">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h1 class="text-lg md:text-xl font-extrabold text-white">Ringkasan Eksekutif</h1>
+                        <p class="text-xs text-gray-400 hidden sm:block">Pemantauan prestasi jualan masa nyata perniagaan anda.</p>
+                    </div>
+                </div>
+
+                <!-- Right: Actions -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Get JSON Button -->
+                    <button onclick="toggleJsonModal()" class="bg-darkCard hover:bg-darkBorder border border-darkBorder text-gray-200 hover:text-white text-xs md:text-sm font-semibold px-3 py-2 rounded-xl flex items-center gap-2 transition-all">
+                        <i data-lucide="code" class="w-4 h-4 text-brand-500"></i>
+                        <span class="hidden sm:inline">Dapatkan JSON Data</span>
+                        <span class="inline sm:hidden">JSON</span>
+                    </button>
+
+                    <!-- Save as PDF Button -->
+                    <button onclick="exportToPDF()" id="pdfBtn" class="bg-brand-500 hover:bg-brand-600 text-white text-xs md:text-sm font-semibold px-3 py-2 rounded-xl flex items-center gap-2 transition-all shadow-lg shadow-brand-500/20">
+                        <i data-lucide="file-down" class="w-4 h-4" id="pdfIcon"></i>
+                        <span class="hidden sm:inline" id="pdfBtnText">Simpan PDF</span>
+                        <span class="inline sm:hidden">PDF</span>
+                    </button>
+
+                    <!-- Notifications -->
+                    <button class="p-2.5 bg-darkCard border border-darkBorder rounded-xl text-gray-400 hover:text-white transition-all relative">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span class="absolute top-2 right-2 w-2 h-2 bg-brand-500 rounded-full ring-2 ring-darkCard"></span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- MAIN ANALYTICS CONTENT AREA (This element will be exported as PDF) -->
+            <main id="analyticsContent" class="flex-1 p-6 space-y-6">
+
+                <!-- 1. KPI SUMMARY CARDS -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <!-- Card 1: Total Revenue -->
+                    <div class="bg-darkCard border border-darkBorder p-5 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-brand-500/5 rounded-full blur-xl transition-all group-hover:bg-brand-500/10"></div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Jumlah Hasil Kasar</span>
+                            <div class="p-2 bg-brand-500/10 border border-brand-500/20 text-brand-500 rounded-lg">
+                                <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-2xl md:text-3xl font-extrabold text-white" id="kpiRevenue">RM0.00</h3>
+                        <p class="text-xs text-emerald-400 mt-2 flex items-center gap-1 font-semibold">
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                            <span>+12.4% <span class="text-gray-500 font-normal">berbanding bulan lepas</span></span>
+                        </p>
+                    </div>
+
+                    <!-- Card 2: MRR -->
+                    <div class="bg-darkCard border border-darkBorder p-5 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-cyan-500/5 rounded-full blur-xl transition-all group-hover:bg-cyan-500/10"></div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Hasil Berulang Bulanan (MRR)</span>
+                            <div class="p-2 bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 rounded-lg">
+                                <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-2xl md:text-3xl font-extrabold text-white" id="kpiMrr">RM0.00</h3>
+                        <p class="text-xs text-emerald-400 mt-2 flex items-center gap-1 font-semibold">
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                            <span>+8.2% <span class="text-gray-500 font-normal">berbanding bulan lepas</span></span>
+                        </p>
+                    </div>
+
+                    <!-- Card 3: Active Subscriptions -->
+                    <div class="bg-darkCard border border-darkBorder p-5 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-purple-500/5 rounded-full blur-xl transition-all group-hover:bg-purple-500/10"></div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Langganan Aktif</span>
+                            <div class="p-2 bg-purple-500/10 border border-purple-500/20 text-purple-400 rounded-lg">
+                                <i data-lucide="user-check" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-2xl md:text-3xl font-extrabold text-white" id="kpiActiveSubs">0</h3>
+                        <p class="text-xs text-rose-500 mt-2 flex items-center gap-1 font-semibold">
+                            <i data-lucide="arrow-down-right" class="w-3.5 h-3.5"></i>
+                            <span>-1.5% <span class="text-gray-500 font-normal">kadar pembatalan (churn)</span></span>
+                        </p>
+                    </div>
+
+                    <!-- Card 4: ARPU (Average Revenue Per User) -->
+                    <div class="bg-darkCard border border-darkBorder p-5 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-amber-500/5 rounded-full blur-xl transition-all group-hover:bg-amber-500/10"></div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">ARPU Purata</span>
+                            <div class="p-2 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-lg">
+                                <i data-lucide="trending-up" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-2xl md:text-3xl font-extrabold text-white" id="kpiArpu">RM0.00</h3>
+                        <p class="text-xs text-emerald-400 mt-2 flex items-center gap-1 font-semibold">
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                            <span>+4.1% <span class="text-gray-500 font-normal">peningkatan jualan silang</span></span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 2. ANALYTICS CHART & TOP PRODUCT DISTRIBUTION -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Main Sales Trend (Line/Bar Chart Combo) -->
+                    <div class="bg-darkCard border border-darkBorder p-6 rounded-2xl lg:col-span-2">
+                        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6">
+                            <div>
+                                <h3 class="text-lg font-bold text-white">Trend Jualan & Hasil Bulanan</h3>
+                                <p class="text-xs text-gray-400">Analisis data masa nyata bagi prestasi volum jualan tahun semasa.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex rounded-lg p-1 bg-darkBg border border-darkBorder">
+                                    <button class="text-xs px-3 py-1.5 rounded-md font-semibold bg-brand-500 text-white shadow-md">Hasil Bulanan</button>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="h-80 w-full">
+                            <canvas id="salesTrendChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Best Selling Products (Pie/Doughnut Chart) -->
+                    <div class="bg-darkCard border border-darkBorder p-6 rounded-2xl flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-lg font-bold text-white mb-1">Pecahan Produk Terlaris</h3>
+                            <p class="text-xs text-gray-400 mb-6">Prestasi peratusan volum jualan mengikut kategori produk SaaS.</p>
+                        </div>
+                        <div class="h-56 relative flex items-center justify-center">
+                            <canvas id="productsPieChart"></canvas>
+                        </div>
+                        <!-- Custom Premium Legends -->
+                        <div class="mt-6 space-y-2" id="pieChartLegends">
+                            <!-- Populated by JavaScript dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. USER RECENT ACTIVITIES & CUSTOMER LIFETIME VALUE -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Recent Activities List -->
+                    <div class="bg-darkCard border border-darkBorder p-6 rounded-2xl lg:col-span-2">
+                        <div class="flex justify-between items-center mb-6">
+                            <div>
+                                <h3 class="text-lg font-bold text-white">Aktiviti Pengguna Terkini</h3>
+                                <p class="text-xs text-gray-400">Jejak langganan baru dan interaksi sistem masa nyata.</p>
+                            </div>
+                            <span class="px-2.5 py-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-full uppercase tracking-wider animate-pulse">Sistem Aktif</span>
+                        </div>
+                        <div class="divide-y divide-darkBorder" id="recentActivitiesList">
+                            <!-- Populated by JavaScript dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Top SaaS Subscription Plan Performance -->
+                    <div class="bg-darkCard border border-darkBorder p-6 rounded-2xl flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-lg font-bold text-white mb-1">Status Kesihatan Server</h3>
+                            <p class="text-xs text-gray-400 mb-6">Prestasi infrastruktur SaaS global.</p>
+                        </div>
+                        <div class="space-y-5">
+                            <!-- API Gateway -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1.5">
+                                    <span class="text-gray-300 font-medium">Respons API Gateway</span>
+                                    <span class="text-emerald-400 font-bold">99.98% (Baik)</span>
+                                </div>
+                                <div class="w-full bg-darkBg rounded-full h-1.5 overflow-hidden">
+                                    <div class="bg-emerald-500 h-full rounded-full" style="width: 99.98%"></div>
+                                </div>
+                            </div>
+                            <!-- Database Read/Write -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1.5">
+                                    <span class="text-gray-300 font-medium">Beban Pangkalan Data (Cloud)</span>
+                                    <span class="text-amber-400 font-bold">42.5% (Sederhana)</span>
+                                </div>
+                                <div class="w-full bg-darkBg rounded-full h-1.5 overflow-hidden">
+                                    <div class="bg-amber-500 h-full rounded-full" style="width: 42.5%"></div>
+                                </div>
+                            </div>
+                            <!-- CDN Delivery -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1.5">
+                                    <span class="text-gray-300 font-medium">Kelajuan Respons CDN Global</span>
+                                    <span class="text-cyan-400 font-bold">18ms (Sangat Pantas)</span>
+                                </div>
+                                <div class="w-full bg-darkBg rounded-full h-1.5 overflow-hidden">
+                                    <div class="bg-cyan-400 h-full rounded-full" style="width: 90%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 pt-6 border-t border-darkBorder flex items-center gap-3">
+                            <div class="w-10 h-10 bg-brand-500/10 border border-brand-500/20 text-brand-500 rounded-xl flex items-center justify-center">
+                                <i data-lucide="cpu" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-semibold text-white">Kubernetes Autoscaling</h4>
+                                <p class="text-xs text-gray-400">3 nod aktif di zon ap-southeast-1</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+
+            <!-- FOOTER -->
+            <footer class="h-16 border-t border-darkBorder bg-darkBg px-6 flex items-center justify-between text-xs text-gray-500">
+                <p>&copy; 2026 Nexus SaaS Analytics. Hak Cipta Terpelihara.</p>
+                <div class="flex gap-4">
+                    <a href="#" class="hover:text-white transition-colors">Dasar Privasi</a>
+                    <a href="#" class="hover:text-white transition-colors">Terma Perkhidmatan</a>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- MAIN JAVASCRIPT AND DATA DUMMY STRUCTURE -->
+    <script>
+        // ----------------------------------------------------
+        // DUMMY DATA IN RAW JSON FORMAT (AS REQUESTED)
+        // ----------------------------------------------------
+        const saasDashboardData = {
+            "metaData": {
+                "currency": "MYR",
+                "lastUpdated": "2026-06-10T10:00:00Z",
+                "kpis": {
+                    "totalRevenue": 284500.00,
+                    "mrr": 48320.00,
+                    "activeSubscriptions": 1420,
+                    "arpu": 125.00
+                }
+            },
+            "salesTrendMonthly": [
+                { "bulan": "Januari", "hasil": 18200, "langgananBaru": 120, "churnRate": 1.2 },
+                { "bulan": "Februari", "hasil": 22400, "langgananBaru": 145, "churnRate": 1.1 },
+                { "bulan": "Mac", "hasil": 28900, "langgananBaru": 190, "churnRate": 1.4 },
+                { "bulan": "April", "hasil": 31200, "langgananBaru": 210, "churnRate": 0.9 },
+                { "bulan": "Mei", "hasil": 42000, "langgananBaru": 280, "churnRate": 0.8 },
+                { "bulan": "Jun", "hasil": 48320, "langgananBaru": 320, "churnRate": 1.5 }
+            ],
+            "recentUserActivities": [
+                {
+                    "id": "ACT-8921",
+                    "user": {
+                        "name": "Ahmad Farhan",
+                        "email": "farhan@techmelayu.my",
+                        "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=100&h=100"
+                    },
+                    "action": "Menaik taraf ke pelan 'Enterprise'",
+                    "masa": "2 minit yang lalu",
+                    "nilai": "RM1,200.00",
+                    "status": "success"
+                },
+                {
+                    "id": "ACT-8920",
+                    "user": {
+                        "name": "Sarah Jenkins",
+                        "email": "sarah.j@creativeagency.com",
+                        "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=100&h=100"
+                    },
+                    "action": "Langganan pelan 'Pro' Baru",
+                    "masa": "15 minit yang lalu",
+                    "nilai": "RM299.00",
+                    "status": "success"
+                },
+                {
+                    "id": "ACT-8919",
+                    "user": {
+                        "name": "Tan Wei Kiat",
+                        "email": "weikiat.tan@solutioncorp.sg",
+                        "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=100&h=100"
+                    },
+                    "action": "Pembaharuan lesen API bulanan",
+                    "masa": "1 jam yang lalu",
+                    "nilai": "RM599.00",
+                    "status": "success"
+                },
+                {
+                    "id": "ACT-8918",
+                    "user": {
+                        "name": "Siti Aminah",
+                        "email": "siti.aminah@bumitech.com",
+                        "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=100&h=100"
+                    },
+                    "action": "Pendaftaran Akaun & Verifikasi Kad",
+                    "masa": "3 jam yang lalu",
+                    "nilai": "RM0.00",
+                    "status": "info"
+                }
+            ],
+            "bestSellingProducts": [
+                { "kategori": "Enterprise Suite", "nilaiJualan": 142100.00, "peratusan": 50, "warnaHex": "#6366f1" },
+                { "kategori": "SaaS Pro Plan", "nilaiJualan": 85350.00, "peratusan": 30, "warnaHex": "#06b6d4" },
+                { "kategori": "API Developer Add-on", "nilaiJualan": 42675.00, "peratusan": 15, "warnaHex": "#a855f7" },
+                { "kategori": "Custom Integrations", "nilaiJualan": 14375.00, "peratusan": 5, "warnaHex": "#f59e0b" }
+            ]
+        };
+
+        // Global Chart Instance References (to prevent redrawing bugs)
+        let salesChartInstance = null;
+        let pieChartInstance = null;
+
+        // ----------------------------------------------------
+        // SYSTEM SETUP & CHART RENDER LOGIC
+        // ----------------------------------------------------
+        window.addEventListener('DOMContentLoaded', () => {
+            // Initialize Lucide Icons
+            lucide.createIcons();
+            
+            // Populasikan Data KPIs ke UI
+            formatKpiIndicators();
+            
+            // Render Trend Chart
+            renderSalesTrendChart();
+            
+            // Render Pie Chart
+            renderProductsPieChart();
+
+            // Populate Recent Activities
+            populateActivities();
+
+            // Inject Raw JSON into Modal container
+            document.getElementById('jsonCode').textContent = JSON.stringify(saasDashboardData, null, 4);
+        });
+
+        // Toggle Sidebar for Responsive Layout
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('-translate-x-full');
+        }
+
+        // JSON Code Modal View Controller
+        function toggleJsonModal() {
+            const modal = document.getElementById('jsonModal');
+            modal.classList.toggle('hidden');
+        }
+
+        // Copy JSON payload function with user-feedback
+        function copyJsonData() {
+            const jsonText = document.getElementById('jsonCode').textContent;
+            
+            // Create fallback input element for copy-paste action inside container iframe
+            const el = document.createElement('textarea');
+            el.value = jsonText;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            const copyBtnText = document.getElementById('copyBtnText');
+            copyBtnText.textContent = "Berjaya Disalin!";
+            setTimeout(() => {
+                copyBtnText.textContent = "Salin Semua Data";
+            }, 2500);
+        }
+
+        // Format and render global metric headers
+        function formatKpiIndicators() {
+            const formatter = new Intl.NumberFormat('en-MY', { style: 'currency', currency: 'MYR' });
+            
+            document.getElementById('kpiRevenue').textContent = formatter.format(saasDashboardData.metaData.kpis.totalRevenue);
+            document.getElementById('kpiMrr').textContent = formatter.format(saasDashboardData.metaData.kpis.mrr);
+            document.getElementById('kpiActiveSubs').textContent = saasDashboardData.metaData.kpis.activeSubscriptions.toLocaleString('en-US');
+            document.getElementById('kpiArpu').textContent = formatter.format(saasDashboardData.metaData.kpis.arpu);
+        }
+
+        // Populate recent activity UI
+        function populateActivities() {
+            const container = document.getElementById('recentActivitiesList');
+            container.innerHTML = '';
+
+            saasDashboardData.recentUserActivities.forEach(item => {
+                const activityHtml = `
+                    <div class="flex items-center justify-between py-4 first:pt-0 last:pb-0">
+                        <div class="flex items-center gap-3">
+                            <img src="${item.user.avatar}" alt="${item.user.name}" class="w-10 h-10 rounded-xl object-cover ring-2 ring-darkBorder">
+                            <div>
+                                <h4 class="text-sm font-semibold text-white">${item.user.name}</h4>
+                                <p class="text-xs text-gray-400 mt-0.5">${item.action}</p>
+                                <span class="text-[10px] text-gray-500 font-medium block mt-1">${item.user.email}</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-bold text-white block">${item.nilai !== 'RM0.00' ? item.nilai : 'Pendaftaran'}</span>
+                            <span class="text-[10px] text-gray-400 block mt-1">${item.masa}</span>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', activityHtml);
+            });
+        }
+
+        // Render Sales Monthly Trend (ChartJS)
+        function renderSalesTrendChart() {
+            const ctx = document.getElementById('salesTrendChart').getContext('2d');
+            const months = saasDashboardData.salesTrendMonthly.map(item => item.bulan);
+            const revenues = saasDashboardData.salesTrendMonthly.map(item => item.hasil);
+            const signups = saasDashboardData.salesTrendMonthly.map(item => item.langgananBaru);
+
+            salesChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        {
+                            label: 'Hasil Jualan (RM)',
+                            data: revenues,
+                            borderColor: '#6366f1',
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Langganan Baru',
+                            data: signups,
+                            type: 'bar',
+                            backgroundColor: 'rgba(6, 182, 212, 0.4)',
+                            borderColor: '#06b6d4',
+                            borderWidth: 1.5,
+                            borderRadius: 6,
+                            barThickness: 24,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                color: '#9ca3af',
+                                font: {
+                                    family: 'Plus Jakarta Sans',
+                                    size: 11,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            padding: 12,
+                            backgroundColor: '#121420',
+                            titleColor: '#fff',
+                            bodyColor: '#e5e7eb',
+                            borderColor: '#1f2235',
+                            borderWidth: 1,
+                            titleFont: { family: 'Plus Jakarta Sans', weight: 'bold' },
+                            bodyFont: { family: 'Plus Jakarta Sans' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#9ca3af', font: { family: 'Plus Jakarta Sans', size: 11 } }
+                        },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            grid: { color: '#1f2235' },
+                            ticks: {
+                                color: '#9ca3af',
+                                font: { family: 'Plus Jakarta Sans', size: 11 },
+                                callback: function(value) { return 'RM' + value / 1000 + 'k'; }
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: {
+                                color: '#9ca3af',
+                                font: { family: 'Plus Jakarta Sans', size: 11 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Render Pie Chart for Category Breakdown
+        function renderProductsPieChart() {
+            const ctx = document.getElementById('productsPieChart').getContext('2d');
+            const categories = saasDashboardData.bestSellingProducts.map(item => item.kategori);
+            const percentages = saasDashboardData.bestSellingProducts.map(item => item.peratusan);
+            const bgColors = saasDashboardData.bestSellingProducts.map(item => item.warnaHex);
+
+            pieChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: percentages,
+                        backgroundColor: bgColors,
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            // Build premium legends container dynamically
+            const legendContainer = document.getElementById('pieChartLegends');
+            legendContainer.innerHTML = '';
+            
+            const formatter = new Intl.NumberFormat('en-MY', { style: 'currency', currency: 'MYR' });
+
+            saasDashboardData.bestSellingProducts.forEach(item => {
+                const legendHtml = `
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${item.warnaHex}"></span>
+                            <span class="text-gray-300 font-medium">${item.kategori}</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-gray-500 font-medium">${formatter.format(item.nilaiJualan)}</span>
+                            <span class="text-white font-bold w-8 text-right">${item.peratusan}%</span>
+                        </div>
+                    </div>
+                `;
+                legendContainer.insertAdjacentHTML('beforeend', legendHtml);
+            });
+        }
+
+        // ----------------------------------------------------
+        // EXPORT TO PDF FUNCTIONALITY (PREMIUM implementation)
+        // ----------------------------------------------------
+        function exportToPDF() {
+            const pdfBtn = document.getElementById('pdfBtn');
+            const pdfBtnText = document.getElementById('pdfBtnText');
+            const pdfIcon = document.getElementById('pdfIcon');
+            const element = document.getElementById('analyticsContent');
+
+            // Set Loading UI State on button
+            pdfBtn.disabled = true;
+            pdfBtn.classList.add('opacity-75', 'cursor-not-allowed');
+            pdfBtnText.textContent = "Menjana PDF...";
+            pdfIcon.setAttribute('data-lucide', 'loader-2');
+            pdfIcon.classList.add('animate-spin');
+            lucide.createIcons();
+
+            // Sediakan pilihan untuk html2pdf
+            const opt = {
+                margin:       [8, 8, 8, 8], // margin dalam milimeter
+                filename:     `Nexus-SaaS-Sales-Dashboard-${new Date().toISOString().slice(0,10)}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { 
+                    scale: 2,           // Skala kualiti visual PDF (lebih tinggi lebih jelas)
+                    useCORS: true,      // Mengelakkan isu cross-origin untuk imej avatar
+                    backgroundColor: '#090a0f', // Kekalkan rona latar belakang gelap yang asal
+                    logging: false
+                },
+                jsPDF:        { unit: 'mm', format: 'a3', orientation: 'landscape' } // Format A3 Lanskap sesuai untuk reka bentuk grid lebar
+            };
+
+            // Menghasilkan fail PDF daripada elemen main analitikal
+            html2pdf().set(opt).from(element).save().then(() => {
+                // Kembalikan UI State asal apabila selesai menjana PDF
+                pdfBtn.disabled = false;
+                pdfBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                pdfBtnText.textContent = "Simpan PDF";
+                pdfIcon.setAttribute('data-lucide', 'file-down');
+                pdfIcon.classList.remove('animate-spin');
+                lucide.createIcons();
+            }).catch(err => {
+                console.error("Ralat penjanaan PDF:", err);
+                
+                // Pulihkan semula UI sekiranya berlaku ralat
+                pdfBtn.disabled = false;
+                pdfBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                pdfBtnText.textContent = "Cuba Semula";
+                pdfIcon.setAttribute('data-lucide', 'alert-circle');
+                pdfIcon.classList.remove('animate-spin');
+                lucide.createIcons();
+            });
+        }
+    </script>
+</body>
+</html>
